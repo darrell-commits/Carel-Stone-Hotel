@@ -13,18 +13,18 @@ type MidtransSignatureConfigResult = { ok: true; signatureSecret: string } | { o
 export function getMidtransConfig(validateClientKey = false): MidtransConfigResult {
   const isProductionValue = process.env.MIDTRANS_IS_PRODUCTION || "false";
   if (isProductionValue !== "true" && isProductionValue !== "false") {
-    return { ok: false, error: "MIDTRANS_IS_PRODUCTION must be either true or false." };
+    return { ok: false, error: "MIDTRANS_IS_PRODUCTION harus bernilai true atau false." };
   }
 
   const isProduction = isProductionValue === "true";
   const serverKey = process.env.MIDTRANS_SERVER_KEY;
-  if (!serverKey) return { ok: false, error: "MIDTRANS_SERVER_KEY is not configured." };
+  if (!serverKey) return { ok: false, error: "MIDTRANS_SERVER_KEY belum dikonfigurasi." };
 
   const serverPrefix = isProduction ? "Mid-server-" : "SB-Mid-server-";
   if (!serverKey.startsWith(serverPrefix)) {
     return {
       ok: false,
-      error: `MIDTRANS_SERVER_KEY must be a ${isProduction ? "production" : "sandbox"} Server Key matching MIDTRANS_IS_PRODUCTION.`,
+      error: `MIDTRANS_SERVER_KEY harus menggunakan Server Key ${isProduction ? "produksi" : "sandbox"} yang sesuai dengan MIDTRANS_IS_PRODUCTION.`,
     };
   }
 
@@ -33,7 +33,7 @@ export function getMidtransConfig(validateClientKey = false): MidtransConfigResu
   if (validateClientKey && clientKey && !clientKey.startsWith(clientPrefix)) {
     return {
       ok: false,
-      error: `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY must match the ${isProduction ? "production" : "sandbox"} environment.`,
+      error: `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY harus sesuai dengan lingkungan ${isProduction ? "produksi" : "sandbox"}.`,
     };
   }
 
@@ -42,7 +42,7 @@ export function getMidtransConfig(validateClientKey = false): MidtransConfigResu
     const parsedUrl = new URL(appUrl);
     if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") throw new Error();
   } catch {
-    return { ok: false, error: "APP_URL must be a valid HTTP or HTTPS URL." };
+    return { ok: false, error: "APP_URL harus berupa URL HTTP atau HTTPS yang valid." };
   }
 
   return { ok: true, config: { serverKey, clientKey, isProduction, appUrl } };
@@ -51,16 +51,16 @@ export function getMidtransConfig(validateClientKey = false): MidtransConfigResu
 export function getMidtransSignatureConfig(): MidtransSignatureConfigResult {
   const isProductionValue = process.env.MIDTRANS_IS_PRODUCTION || "false";
   if (isProductionValue !== "true" && isProductionValue !== "false") {
-    return { ok: false, error: "MIDTRANS_IS_PRODUCTION must be either true or false." };
+    return { ok: false, error: "MIDTRANS_IS_PRODUCTION harus bernilai true atau false." };
   }
 
   const signatureSecret = process.env.MIDTRANS_SIGNATURE_SECRET_KEY;
   if (!signatureSecret) {
-    return { ok: false, error: "MIDTRANS_SIGNATURE_SECRET_KEY is not configured." };
+    return { ok: false, error: "MIDTRANS_SIGNATURE_SECRET_KEY belum dikonfigurasi." };
   }
   const expectedPrefix = isProductionValue === "true" ? "Mid-server-" : "SB-Mid-server-";
   if (!signatureSecret.startsWith(expectedPrefix)) {
-    return { ok: false, error: "MIDTRANS_SIGNATURE_SECRET_KEY does not match MIDTRANS_IS_PRODUCTION." };
+    return { ok: false, error: "MIDTRANS_SIGNATURE_SECRET_KEY tidak sesuai dengan MIDTRANS_IS_PRODUCTION." };
   }
   return { ok: true, signatureSecret };
 }
@@ -83,7 +83,7 @@ export function midtransErrorMessage(body: string, secrets: Array<string | null 
     .replace(/[\r\n\t]+/g, " ")
     .trim();
 
-  return detail ? detail.slice(0, 400) : "Midtrans returned no error details.";
+  return detail ? detail.slice(0, 400) : "Midtrans tidak mengirimkan detail kesalahan.";
 }
 
 function messageText(value: unknown): string {

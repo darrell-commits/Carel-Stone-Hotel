@@ -33,7 +33,7 @@ export async function GET() {
     return NextResponse.json(rows);
   } catch (error) {
     console.error("Reservation history failed:", error);
-    return NextResponse.json({ error: "Unable to load reservations." }, { status: 500 });
+    return NextResponse.json({ error: "Reservasi tidak dapat dimuat." }, { status: 500 });
   }
 }
 
@@ -41,19 +41,19 @@ export async function POST(request: Request) {
   const auth = await apiUser(["user"]);
   if (auth.response) return auth.response;
   const parsed = schema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Check the room, dates, and guest count." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Periksa kembali kamar, tanggal, dan jumlah tamu." }, { status: 400 });
   const { roomId, checkIn, checkOut, guests } = parsed.data;
   if (!validDate(checkIn) || !validDate(checkOut) || checkOut <= checkIn) {
-    return NextResponse.json({ error: "Choose future dates and a check-out after check-in." }, { status: 400 });
+    return NextResponse.json({ error: "Pilih tanggal mendatang dan pastikan check-out setelah check-in." }, { status: 400 });
   }
   const [todayRows] = await pool.execute<(RowDataPacket & { today: string })[]>(
     "SELECT DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS today",
   );
   if (checkIn < todayRows[0].today) {
-    return NextResponse.json({ error: "Check-in cannot be earlier than today." }, { status: 400 });
+    return NextResponse.json({ error: "Tanggal check-in tidak boleh sebelum hari ini." }, { status: 400 });
   }
   const nights = Math.round((Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86400000);
-  if (!Number.isSafeInteger(nights) || nights < 1 || nights > 90) return NextResponse.json({ error: "Stay must be between 1 and 90 nights." }, { status: 400 });
+  if (!Number.isSafeInteger(nights) || nights < 1 || nights > 90) return NextResponse.json({ error: "Masa inap harus antara 1 sampai 90 malam." }, { status: 400 });
 
   const connection = await pool.getConnection();
   try {
@@ -65,11 +65,11 @@ export async function POST(request: Request) {
     const room = roomRows[0];
     if (!room || room.status !== "available" || room.housekeeping_status !== "ready") {
       await connection.rollback();
-      return NextResponse.json({ error: "This room is not available." }, { status: 404 });
+      return NextResponse.json({ error: "Kamar ini tidak tersedia." }, { status: 404 });
     }
     if (guests > room.capacity) {
       await connection.rollback();
-      return NextResponse.json({ error: `This room allows up to ${room.capacity} guests.` }, { status: 400 });
+      return NextResponse.json({ error: `Kamar ini hanya dapat menampung maksimal ${room.capacity} tamu.` }, { status: 400 });
     }
     const [conflicts] = await connection.execute<RowDataPacket[]>(
       `SELECT id FROM reservations
@@ -80,12 +80,12 @@ export async function POST(request: Request) {
     );
     if (conflicts.length) {
       await connection.rollback();
-      return NextResponse.json({ error: "That room is already booked for some of those dates." }, { status: 409 });
+      return NextResponse.json({ error: "Kamar tersebut sudah dipesan pada sebagian atau seluruh tanggal yang dipilih." }, { status: 409 });
     }
     const total = Number(room.price_per_night) * nights;
     if (!Number.isSafeInteger(total)) {
       await connection.rollback();
-      return NextResponse.json({ error: "The calculated reservation amount is invalid." }, { status: 400 });
+      return NextResponse.json({ error: "Jumlah biaya reservasi tidak valid." }, { status: 400 });
     }
     const [result] = await connection.execute<ResultSetHeader>(
       `INSERT INTO reservations (user_id, room_id, check_in, check_out, guests, nights, price_per_night, total_amount)
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
   } catch (error) {
     await connection.rollback();
     console.error("Reservation creation failed:", error);
-    return NextResponse.json({ error: "Unable to create the reservation." }, { status: 500 });
+    return NextResponse.json({ error: "Reservasi tidak dapat dibuat." }, { status: 500 });
   } finally {
     connection.release();
   }

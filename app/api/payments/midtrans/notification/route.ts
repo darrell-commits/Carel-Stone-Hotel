@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     !notification.gross_amount || !/^\d+(?:\.\d{1,2})?$/.test(notification.gross_amount) ||
     !notification.signature_key || !/^[\da-f]{128}$/i.test(notification.signature_key)
   ) {
-    return NextResponse.json({ error: "Invalid notification." }, { status: 400 });
+    return NextResponse.json({ error: "Notifikasi tidak valid." }, { status: 400 });
   }
   const expected = createHash("sha512")
     .update(`${notification.order_id}${notification.status_code}${notification.gross_amount}${signatureSecret}`)
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
   const received = Buffer.from(notification.signature_key, "hex");
   const expectedBuffer = Buffer.from(expected, "hex");
   if (received.length !== expectedBuffer.length || !timingSafeEqual(received, expectedBuffer)) {
-    return NextResponse.json({ error: "Invalid notification signature." }, { status: 401 });
+    return NextResponse.json({ error: "Tanda tangan notifikasi tidak valid." }, { status: 401 });
   }
   const nextStatus = paymentStatus(notification);
   if (!nextStatus) {
@@ -74,11 +74,11 @@ export async function POST(request: Request) {
     const payment = rows[0];
     if (!payment) {
       await connection.rollback();
-      return NextResponse.json({ error: "Unknown order." }, { status: 404 });
+      return NextResponse.json({ error: "Pesanan tidak ditemukan." }, { status: 404 });
     }
     if (Number(notification.gross_amount).toFixed(2) !== Number(payment.amount).toFixed(2)) {
       await connection.rollback();
-      return NextResponse.json({ error: "Payment amount does not match the order." }, { status: 400 });
+      return NextResponse.json({ error: "Nominal pembayaran tidak sesuai dengan pesanan." }, { status: 400 });
     }
     if (payment.status === "refunded" || (payment.status === "paid" && nextStatus !== "refunded")) {
       await connection.commit();
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
     const reservation = reservationRows[0];
     if (!reservation) {
       await connection.rollback();
-      return NextResponse.json({ error: "Reservation for this payment was not found." }, { status: 404 });
+      return NextResponse.json({ error: "Reservasi untuk pembayaran ini tidak ditemukan." }, { status: 404 });
     }
 
     await connection.execute<ResultSetHeader>(
@@ -132,7 +132,7 @@ export async function POST(request: Request) {
   } catch (error) {
     await connection.rollback();
     console.error("Midtrans notification processing failed:", error);
-    return NextResponse.json({ error: "Unable to process payment notification." }, { status: 500 });
+    return NextResponse.json({ error: "Notifikasi pembayaran tidak dapat diproses." }, { status: 500 });
   } finally {
     connection.release();
   }

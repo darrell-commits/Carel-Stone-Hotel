@@ -19,6 +19,6 @@ export async function GET() {
     return NextResponse.json(rooms.map((room) => ({ ...room, amenities: typeof room.amenities === "string" ? JSON.parse(room.amenities) : room.amenities })));
   } catch (error) {
     console.error("Room listing failed:", error);
-    return NextResponse.json({ error: "Unable to load rooms." }, { status: 500 });
+    return NextResponse.json({ error: "Kamar tidak dapat dimuat." }, { status: 500 });
   }
 }

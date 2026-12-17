@@ -1,17 +1,17 @@
 import { Reveal } from "./ui";
 
 const principles = [
-  ["Quietly considered", "Spaces and details made to feel calm, warm, and welcoming."],
-  ["Room to unwind", "A slower rhythm, with comfort at the centre of every stay."],
-  ["Thoughtful hospitality", "A personal welcome and care for the moments that matter."],
+  ["Dirancang dengan cermat", "Ruang dan detail yang terasa tenang, hangat, dan menyambut."],
+  ["Waktu untuk beristirahat", "Ritme yang lebih santai dengan kenyamanan di setiap masa inap."],
+  ["Keramahan penuh perhatian", "Sambutan personal dan perhatian pada setiap momen."],
 ];
 
 export default function Testimonials() {
   return (
     <section className="wrap">
       <div className="mx-auto max-w-3xl text-center">
-        <p className="mb-4 text-xs font-semibold uppercase tracking-[.25em] text-gold">The Carel Stone feeling</p>
-        <h2 className="font-serif text-4xl leading-tight sm:text-5xl">The little things make a stay.</h2>
+        <p className="mb-4 text-xs font-semibold uppercase tracking-[.25em] text-gold">Nuansa Carel Stone</p>
+        <h2 className="font-serif text-4xl leading-tight sm:text-5xl">Perhatian pada detail membuat perbedaan.</h2>
       </div>
       <div className="mt-14 grid gap-8 md:grid-cols-3">
         {principles.map(([title, detail], index) => (

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import WalkInReservationForm from "@/components/WalkInReservationForm";
+import { roomTypeLabel } from "@/lib/labels";
 
 type WorkspaceMode = "reservations" | "check-in" | "in-house" | "check-out";
 type Reservation = {
@@ -176,7 +177,7 @@ export default function StaffReservationWorkspace({ mode, today }: { mode: Works
               </div>
 
               <div className="grid gap-5 py-5 sm:grid-cols-2 lg:grid-cols-4">
-                <div><p className="text-xs uppercase tracking-wide text-taupe">Kamar</p><p className="mt-1 font-medium">{reservation.room_type} · #{reservation.room_number}</p></div>
+                <div><p className="text-xs uppercase tracking-wide text-taupe">Kamar</p><p className="mt-1 font-medium">{roomTypeLabel(reservation.room_type)} · #{reservation.room_number}</p></div>
                 <div><p className="text-xs uppercase tracking-wide text-taupe">Masa inap</p><p className="mt-1">{reservation.check_in} – {reservation.check_out}</p><p className="text-xs text-taupe">{reservation.guests} tamu</p></div>
                 <div><p className="text-xs uppercase tracking-wide text-taupe">Total tagihan</p><p className="mt-1 font-medium">{money(total)}</p></div>
                 <div><p className="text-xs uppercase tracking-wide text-taupe">Pembayaran</p><p className="mt-1">Dibayar {money(paid)}</p><p className={due > 0 ? "text-sm text-red-800" : "text-sm text-forest"}>{due > 0 ? `Sisa ${money(due)}` : "Lunas"}</p></div>

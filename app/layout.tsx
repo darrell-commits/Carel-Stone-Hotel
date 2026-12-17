@@ -19,11 +19,11 @@ const sans = localFont({
 });
 export const metadata = {
   title: {
-    default: "Carel Stone | A considered stay",
+    default: "Carel Stone | Pengalaman menginap berkelas",
     template: "%s | Carel Stone",
   },
-  description: "A considered boutique stay shaped by thoughtful design, genuine rest, and warm hospitality.",
+  description: "Hotel butik dengan desain berkelas, kenyamanan, dan keramahan yang tulus.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" data-scroll-behavior="smooth" className={`${serif.variable} ${sans.variable}`}><body>{children}</body></html>;
+  return <html lang="id" data-scroll-behavior="smooth" className={`${serif.variable} ${sans.variable}`}><body>{children}</body></html>;
 }

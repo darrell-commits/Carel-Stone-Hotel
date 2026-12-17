@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { roomTypeLabel } from "@/lib/labels";
 
 type RoomType = { id: number; name: string };
 type Room = { id: number; room_number: string; room_type_id: number; type_name: string; price_per_night: number; capacity: number; description: string | null; amenities: string[] | string | null; image_url: string | null; status: "available" | "maintenance" | "inactive" };
@@ -79,7 +80,7 @@ export default function AdminRoomManager() {
       <form onSubmit={save} className="grid gap-5 bg-white p-7 shadow-lg md:grid-cols-2">
         <h2 className="font-serif text-3xl md:col-span-2">{editing ? "Ubah data kamar" : "Tambah kamar"}</h2>
         <label>Nomor kamar<input required value={form.roomNumber} onChange={(e) => setForm({ ...form, roomNumber: e.target.value })} className={field} /></label>
-        <label>Tipe kamar<select required value={form.roomTypeId} onChange={(e) => setForm({ ...form, roomTypeId: e.target.value })} className={field}><option value="">Pilih tipe</option>{types.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
+        <label>Tipe kamar<select required value={form.roomTypeId} onChange={(e) => setForm({ ...form, roomTypeId: e.target.value })} className={field}><option value="">Pilih tipe</option>{types.map((type) => <option key={type.id} value={type.id}>{roomTypeLabel(type.name)}</option>)}</select></label>
         <label>Harga per malam (IDR)<input required type="number" min="0" step="1000" value={form.pricePerNight} onChange={(e) => setForm({ ...form, pricePerNight: e.target.value })} className={field} /></label>
         <label>Kapasitas<input required type="number" min="1" max="20" value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} className={field} /></label>
         <label className="md:col-span-2">Deskripsi<textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={field} /></label>
@@ -98,7 +99,7 @@ export default function AdminRoomManager() {
     </div>
     <p role="status">{message}</p>
     <div className="overflow-x-auto bg-white shadow-lg"><table className="w-full min-w-[700px] text-left text-sm"><thead className="border-b bg-beige"><tr>{["Kamar", "Tipe", "Harga/malam", "Kapasitas", "Status", "Tindakan"].map((item) => <th key={item} className="p-4">{item}</th>)}</tr></thead><tbody>
-      {rooms.map((room) => <tr key={room.id} className="border-b border-walnut/10"><td className="p-4">{room.room_number}</td><td className="p-4">{room.type_name}</td><td className="p-4">{money(room.price_per_night)}</td><td className="p-4">{room.capacity}</td><td className="p-4">{roomStatusLabels[room.status]}</td><td className="space-x-4 p-4"><button className="underline" onClick={() => edit(room)}>Ubah</button><button className="text-red-800 underline" onClick={() => void remove(room)}>Hapus</button></td></tr>)}
+      {rooms.map((room) => <tr key={room.id} className="border-b border-walnut/10"><td className="p-4">{room.room_number}</td><td className="p-4">{roomTypeLabel(room.type_name)}</td><td className="p-4">{money(room.price_per_night)}</td><td className="p-4">{room.capacity}</td><td className="p-4">{roomStatusLabels[room.status]}</td><td className="space-x-4 p-4"><button className="underline" onClick={() => edit(room)}>Ubah</button><button className="text-red-800 underline" onClick={() => void remove(room)}>Hapus</button></td></tr>)}
       {!rooms.length && <tr><td className="p-4" colSpan={6}>Belum ada kamar.</td></tr>}
     </tbody></table></div>
   </div>;

@@ -18,7 +18,7 @@ export async function PATCH(request: Request) {
   const auth = await apiUser(["user"]);
   if (auth.response) return auth.response;
   const parsed = z.object({ name: z.string().trim().min(2).max(120), phone: z.string().trim().max(30).nullable() }).safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Enter a valid name and phone number." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Masukkan nama dan nomor telepon yang valid." }, { status: 400 });
   await pool.execute<ResultSetHeader>("UPDATE users SET name=?, phone=? WHERE id=?", [parsed.data.name, parsed.data.phone || null, auth.user!.id]);
   return NextResponse.json({ ok: true });
 }

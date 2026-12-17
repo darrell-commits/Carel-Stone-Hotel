@@ -3,6 +3,7 @@ import type { RowDataPacket } from "mysql2";
 import AppHeader from "@/components/PortalNav";
 import { requireRole } from "@/lib/auth";
 import { pool } from "@/lib/db";
+import { reservationStatusLabel } from "@/lib/labels";
 
 export const dynamic = "force-dynamic";
 type Metric = RowDataPacket & { total: number | string };
@@ -22,34 +23,34 @@ export default async function ManagerPage() {
      ORDER BY b.created_at DESC LIMIT 8`,
   );
   const stats: [string, string | number][] = [
-    ["Rooms ready", value(roomRows)],
-    ["Active reservations", value(activeRows)],
-    ["Revenue this month", new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value(revenueRows))],
-    ["Bookings today", value(todayRows)],
+    ["Kamar siap", value(roomRows)],
+    ["Reservasi aktif", value(activeRows)],
+    ["Pendapatan bulan ini", new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value(revenueRows))],
+    ["Pemesanan hari ini", value(todayRows)],
   ];
 
   return (
     <>
       <AppHeader role="manager" />
       <main className="mx-auto max-w-7xl px-6 py-14">
-        <p className="text-xs font-semibold uppercase tracking-[.25em] text-gold">Management overview</p>
-        <h1 className="h2 my-4">The hotel at a glance.</h1>
-        <p className="mb-9 max-w-2xl leading-7 text-walnut/80">Monitor room readiness, active stays, bookings, and confirmed revenue from the shared hotel database.</p>
+        <p className="text-xs font-semibold uppercase tracking-[.25em] text-gold">Ringkasan manajemen</p>
+        <h1 className="h2 my-4">Gambaran hotel.</h1>
+        <p className="mb-9 max-w-2xl leading-7 text-walnut/80">Pantau kesiapan kamar, masa inap aktif, pemesanan, dan pendapatan terkonfirmasi dari basis data hotel.</p>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {stats.map(([label, total]) => <article key={label} className="border border-forest/10 bg-white p-6 shadow-sm"><p className="text-sm text-taupe">{label}</p><p className="mt-3 font-serif text-3xl text-forest">{total}</p></article>)}
         </div>
-        <div className="mt-9"><Link href="/portal/manager/reports" className="btn">Open operational report</Link></div>
-        <div className="mt-12 flex items-center justify-between"><h2 className="font-serif text-3xl">Recent reservations</h2><Link href="/portal/manager/reservations" className="border-b border-forest pb-1 text-sm">View all</Link></div>
+        <div className="mt-9"><Link href="/portal/manager/reports" className="btn">Buka laporan operasional</Link></div>
+        <div className="mt-12 flex items-center justify-between"><h2 className="font-serif text-3xl">Reservasi terbaru</h2><Link href="/portal/manager/reservations" className="border-b border-forest pb-1 text-sm">Lihat semua</Link></div>
         <div className="mt-5 overflow-x-auto border border-forest/10 bg-white shadow-sm">
           <table className="w-full min-w-[650px] text-left text-sm">
-            <thead className="border-b border-forest/10 bg-beige"><tr>{["Guest", "Room", "Check-in", "Check-out", "Status"].map((heading) => <th key={heading} className="p-4 font-medium">{heading}</th>)}</tr></thead>
+            <thead className="border-b border-forest/10 bg-beige"><tr>{["Tamu", "Kamar", "Check-in", "Check-out", "Status"].map((heading) => <th key={heading} className="p-4 font-medium">{heading}</th>)}</tr></thead>
             <tbody>
-              {recent.map((row, index) => <tr key={`${row.room_number}-${index}`} className="border-b border-forest/10"><td className="p-4">{row.guest_name}</td><td className="p-4">#{row.room_number}</td><td className="p-4">{row.check_in}</td><td className="p-4">{row.check_out}</td><td className="p-4">{row.status.replaceAll("_", " ")}</td></tr>)}
-              {!recent.length && <tr><td className="p-4" colSpan={5}>No reservations recorded.</td></tr>}
+              {recent.map((row, index) => <tr key={`${row.room_number}-${index}`} className="border-b border-forest/10"><td className="p-4">{row.guest_name}</td><td className="p-4">#{row.room_number}</td><td className="p-4">{row.check_in}</td><td className="p-4">{row.check_out}</td><td className="p-4">{reservationStatusLabel(row.status)}</td></tr>)}
+              {!recent.length && <tr><td className="p-4" colSpan={5}>Belum ada reservasi.</td></tr>}
             </tbody>
           </table>
         </div>
-        <p className="mt-6 text-sm text-taupe">Revenue includes payments confirmed as paid during the current month only.</p>
+        <p className="mt-6 text-sm text-taupe">Pendapatan hanya mencakup pembayaran yang dikonfirmasi lunas pada bulan ini.</p>
       </main>
     </>
   );

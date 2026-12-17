@@ -17,14 +17,14 @@ function validDate(value: string) {
 export async function GET(request: Request) {
   const parsed = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!parsed.success || !validDate(parsed.data.checkIn) || !validDate(parsed.data.checkOut) || parsed.data.checkOut <= parsed.data.checkIn) {
-    return NextResponse.json({ error: "Choose valid future stay dates and guest count." }, { status: 400 });
+    return NextResponse.json({ error: "Pilih tanggal menginap mendatang dan jumlah tamu yang valid." }, { status: 400 });
   }
   try {
     const [todayRows] = await pool.execute<(RowDataPacket & { today: string })[]>(
       "SELECT DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS today",
     );
     if (parsed.data.checkIn < todayRows[0].today) {
-      return NextResponse.json({ error: "Check-in cannot be earlier than today." }, { status: 400 });
+      return NextResponse.json({ error: "Tanggal check-in tidak boleh sebelum hari ini." }, { status: 400 });
     }
     const [rooms] = await pool.execute<(RowDataPacket & Record<string, unknown>)[]>(
       `SELECT r.id, r.room_number, r.price_per_night, r.capacity, r.description, r.amenities, r.image_url,
@@ -41,6 +41,6 @@ export async function GET(request: Request) {
     return NextResponse.json(rooms);
   } catch (error) {
     console.error("Availability check failed:", error);
-    return NextResponse.json({ error: "Unable to check availability." }, { status: 500 });
+    return NextResponse.json({ error: "Ketersediaan kamar tidak dapat diperiksa." }, { status: 500 });
   }
 }

@@ -4,6 +4,7 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { apiUser } from "@/lib/api-auth";
 import { pool } from "@/lib/db";
 import { getMidtransConfig, midtransErrorMessage } from "@/lib/midtrans";
+import { reservationStatusLabel } from "@/lib/labels";
 
 type SnapResponse = { token?: string; redirect_url?: string };
 
@@ -30,11 +31,11 @@ export async function POST(request: Request) {
   if (auth.response) return auth.response;
   const body = await request.json().catch(() => null) as { reservationId?: unknown } | null;
   if (!body || !Number.isSafeInteger(body.reservationId) || Number(body.reservationId) < 1) {
-    return NextResponse.json({ error: "A valid reservation is required." }, { status: 400 });
+    return NextResponse.json({ error: "Pilih reservasi yang valid." }, { status: 400 });
   }
   const reservationId = Number(body.reservationId);
   const mode = process.env.PAYMENT_MODE || "offline";
-  if (mode !== "offline" && mode !== "midtrans") return NextResponse.json({ error: "PAYMENT_MODE must be offline or midtrans." }, { status: 500 });
+  if (mode !== "offline" && mode !== "midtrans") return NextResponse.json({ error: "PAYMENT_MODE harus bernilai offline atau midtrans." }, { status: 500 });
   const midtrans = mode === "midtrans" ? getMidtransConfig(true) : null;
   if (midtrans && !midtrans.ok) return NextResponse.json({ error: midtrans.error }, { status: 503 });
 
@@ -43,14 +44,14 @@ export async function POST(request: Request) {
     [reservationId, auth.user!.id],
   );
   const reservation = rows[0];
-  if (!reservation) return NextResponse.json({ error: "Reservation not found for this account." }, { status: 404 });
+  if (!reservation) return NextResponse.json({ error: "Reservasi tidak ditemukan pada akun ini." }, { status: 404 });
   if (reservation.status !== "pending_payment") {
-    return NextResponse.json({ error: `Reservation is ${reservation.status} and is not awaiting payment.` }, { status: 409 });
+    return NextResponse.json({ error: `Reservasi berstatus ${reservationStatusLabel(reservation.status)} dan tidak menunggu pembayaran.` }, { status: 409 });
   }
 
   const amount = Number(reservation.total_amount);
   if (!Number.isSafeInteger(amount) || amount <= 0) {
-    return NextResponse.json({ error: "The reservation total must be a positive whole number of IDR." }, { status: 400 });
+    return NextResponse.json({ error: "Total reservasi harus berupa nominal Rupiah positif tanpa pecahan." }, { status: 400 });
   }
   const provider = mode === "midtrans" ? "midtrans" : "offline_demo";
   const orderId = `CS-${reservationId}-${randomUUID().slice(0, 8)}`;
@@ -68,18 +69,18 @@ export async function POST(request: Request) {
     );
     if (!locked[0]) {
       await connection.rollback();
-      return NextResponse.json({ error: "Reservation not found for this account." }, { status: 404 });
+      return NextResponse.json({ error: "Reservasi tidak ditemukan pada akun ini." }, { status: 404 });
     }
     if (locked[0].status !== "pending_payment") {
       await connection.rollback();
-      return NextResponse.json({ error: `Reservation is ${locked[0].status} and is not awaiting payment.` }, { status: 409 });
+      return NextResponse.json({ error: `Reservasi berstatus ${reservationStatusLabel(locked[0].status)} dan tidak menunggu pembayaran.` }, { status: 409 });
     }
     holdSeconds = Number(locked[0].hold_seconds);
     if (holdSeconds < 60) {
       await connection.execute("UPDATE reservations SET status='expired' WHERE id=? AND status='pending_payment'", [reservationId]);
       await connection.execute("UPDATE payments SET status='expired' WHERE reservation_id=? AND status='pending'", [reservationId]);
       await connection.commit();
-      return NextResponse.json({ error: "The reservation hold expired. Please create a new reservation." }, { status: 409 });
+      return NextResponse.json({ error: "Batas waktu reservasi berakhir. Silakan buat reservasi baru." }, { status: 409 });
     }
     const [existing] = await connection.execute<(RowDataPacket & {
       provider_order_id: string; status: string; provider: string; snap_redirect_url: string | null; processing_seconds: number;
@@ -129,19 +130,19 @@ export async function POST(request: Request) {
   } catch (error) {
     await connection.rollback();
     console.error("Payment initialization failed:", error);
-    return NextResponse.json({ error: "Unable to initialize payment." }, { status: 500 });
+    return NextResponse.json({ error: "Pembayaran tidak dapat disiapkan." }, { status: 500 });
   } finally {
     connection.release();
   }
 
   if (provider === "offline_demo") return NextResponse.json({ mode: "offline_demo", orderId: activeOrderId, message: "Demo payment only; no real money is charged." });
-  if (!midtrans || !midtrans.ok) return NextResponse.json({ error: "Midtrans configuration is unavailable." }, { status: 503 });
+  if (!midtrans || !midtrans.ok) return NextResponse.json({ error: "Konfigurasi Midtrans tidak tersedia." }, { status: 503 });
   const { config } = midtrans;
   if (existingRedirectUrl) {
     const redirectUrl = trustedRedirectUrl(existingRedirectUrl, config.isProduction);
     if (redirectUrl) return NextResponse.json({ mode: "midtrans", orderId: activeOrderId, redirectUrl });
     await markPaymentFailed(activeOrderId);
-    return NextResponse.json({ error: "The stored Midtrans checkout URL is invalid. Please try again." }, { status: 502 });
+    return NextResponse.json({ error: "URL checkout Midtrans yang tersimpan tidak valid. Silakan coba lagi." }, { status: 502 });
   }
   const baseUrl = config.isProduction ? "https://app.midtrans.com" : "https://app.sandbox.midtrans.com";
   const expiryMinutes = Math.floor(holdSeconds / 60);
@@ -173,16 +174,16 @@ export async function POST(request: Request) {
       snap = null;
     }
     let detail = midtransErrorMessage(responseText, [config.serverKey, config.clientKey]);
-    if (snapResponse.status === 401 && detail === "Midtrans returned no error details.") {
-      detail = "Midtrans rejected the Server Key. Use an active key from Server Keys with Snap Checkout Write permission; do not use the Signature Secret Key or Client Key.";
-    } else if (snapResponse.status === 403 && detail === "Midtrans returned no error details.") {
-      detail = "The Server Key does not have permission to create Snap Checkout transactions.";
+    if (snapResponse.status === 401 && detail === "Midtrans tidak mengirimkan detail kesalahan.") {
+      detail = "Midtrans menolak Server Key. Gunakan Server Key aktif dengan izin Snap Checkout Write; jangan gunakan Signature Secret Key atau Client Key.";
+    } else if (snapResponse.status === 403 && detail === "Midtrans tidak mengirimkan detail kesalahan.") {
+      detail = "Server Key tidak memiliki izin untuk membuat transaksi Snap Checkout.";
     }
     if (!snapResponse.ok || !snap?.redirect_url) {
       console.error("Midtrans rejected payment setup:", { httpStatus: snapResponse.status, detail });
       await markPaymentFailed(activeOrderId);
       return NextResponse.json(
-        { error: `Midtrans could not initialize payment (HTTP ${snapResponse.status}): ${detail}` },
+        { error: `Midtrans gagal menyiapkan pembayaran (HTTP ${snapResponse.status}). Detail dari Midtrans: ${detail}` },
         { status: 502 },
       );
     }
@@ -191,7 +192,7 @@ export async function POST(request: Request) {
     if (!redirectUrl) {
       console.error("Midtrans returned a checkout URL with an unexpected host.");
       await markPaymentFailed(activeOrderId);
-      return NextResponse.json({ error: "Midtrans returned an invalid checkout URL." }, { status: 502 });
+      return NextResponse.json({ error: "Midtrans mengembalikan URL checkout yang tidak valid." }, { status: 502 });
     }
 
     const [saved] = await pool.execute<ResultSetHeader>(
@@ -200,16 +201,16 @@ export async function POST(request: Request) {
     );
     if (!saved.affectedRows) {
       await markPaymentFailed(activeOrderId);
-      return NextResponse.json({ error: "The payment session could not be saved. Please try again." }, { status: 409 });
+      return NextResponse.json({ error: "Sesi pembayaran tidak dapat disimpan. Silakan coba lagi." }, { status: 409 });
     }
     return NextResponse.json({ mode: "midtrans", orderId: activeOrderId, token: snap.token, redirectUrl });
   } catch (error) {
     const detail = midtransErrorMessage(
-      JSON.stringify({ message: error instanceof Error ? error.message : "Unknown network error." }),
+      JSON.stringify({ message: error instanceof Error ? error.message : "Kesalahan jaringan yang tidak diketahui." }),
       [config.serverKey, config.clientKey],
     );
     console.error("Midtrans request failed:", detail);
     await markPaymentFailed(activeOrderId);
-    return NextResponse.json({ error: `Unable to reach or save the Midtrans checkout session: ${detail}` }, { status: 502 });
+    return NextResponse.json({ error: `Tidak dapat menghubungi Midtrans atau menyimpan sesi checkout. Detail: ${detail}` }, { status: 502 });
   }
 }

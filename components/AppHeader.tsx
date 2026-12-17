@@ -7,8 +7,8 @@ export default function AppHeader({ staff = false }: { staff?: boolean }) {
       <nav className="mx-auto flex max-w-7xl items-center justify-between gap-5 px-6 py-4">
         <Brand />
         <div className="flex flex-wrap items-center justify-end gap-4 text-sm">
-          <Link href="/rooms" className="hover:text-gold">Rooms</Link>
-          <Link href={staff ? "/portal/login" : "/account"} className="hover:text-gold">{staff ? "Team Login" : "My account"}</Link>
+          <Link href="/rooms" className="hover:text-gold">Kamar</Link>
+          <Link href={staff ? "/portal/login" : "/account"} className="hover:text-gold">{staff ? "Masuk staf" : "Akun saya"}</Link>
         </div>
       </nav>
     </header>

@@ -28,20 +28,20 @@ export default function PaymentCheckout({ reservationId }: { reservationId: numb
       const result = await response.json() as PaymentResponse;
       if (!response.ok) {
         retryable = response.status >= 500 || response.status === 429;
-        throw new Error(result.error || "Unable to initialize payment.");
+        throw new Error(result.error || "Pembayaran tidak dapat disiapkan.");
       }
       if (result.redirectUrl) {
         window.location.assign(result.redirectUrl);
         return;
       }
-      if (result.mode === "midtrans") throw new Error("Payment is still being prepared. Please try again shortly.");
+      if (result.mode === "midtrans") throw new Error("Pembayaran masih disiapkan. Silakan coba kembali sebentar lagi.");
       if (result.mode === "offline_demo" && result.orderId) {
         setOrderId(result.orderId);
         return;
       }
-      throw new Error("The payment provider did not return a checkout session.");
+      throw new Error("Penyedia pembayaran tidak mengembalikan sesi checkout.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to initialize payment.");
+      setError(reason instanceof Error ? reason.message : "Pembayaran tidak dapat disiapkan.");
       setCanRetry(retryable);
     } finally {
       setBusy(false);
@@ -64,10 +64,10 @@ export default function PaymentCheckout({ reservationId }: { reservationId: numb
         body: JSON.stringify({ orderId }),
       });
       const result = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(result.error || "Unable to complete demo payment.");
+      if (!response.ok) throw new Error(result.error || "Pembayaran simulasi tidak dapat diselesaikan.");
       router.replace("/account/reservations");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to complete demo payment.");
+      setError(reason instanceof Error ? reason.message : "Pembayaran simulasi tidak dapat diselesaikan.");
     } finally {
       setBusy(false);
     }
@@ -75,25 +75,25 @@ export default function PaymentCheckout({ reservationId }: { reservationId: numb
 
   return (
     <section className="mx-auto max-w-xl border border-forest/10 bg-white p-8 shadow-lg shadow-forest/5">
-      <p className="text-sm uppercase tracking-[.2em] text-gold">Secure checkout</p>
-      <h1 className="h2 my-4">Payment.</h1>
-      <p className="mb-6 text-sm text-taupe">Reservation #{reservationId}</p>
+      <p className="text-sm uppercase tracking-[.2em] text-gold">Pembayaran aman</p>
+      <h1 className="h2 my-4">Pembayaran.</h1>
+      <p className="mb-6 text-sm text-taupe">Reservasi #{reservationId}</p>
       {orderId ? (
         <>
-          <p role="status" className="text-sm">Demo payment is ready. No real charge will be made.</p>
+          <p role="status" className="text-sm">Simulasi pembayaran siap. Tidak ada tagihan sungguhan.</p>
           <button className="btn mt-5 w-full" disabled={busy} onClick={() => void completeDemoPayment()}>
-            {busy ? "Processing…" : "Complete demo payment"}
+            {busy ? "Memproses…" : "Selesaikan simulasi pembayaran"}
           </button>
         </>
       ) : (
         <>
-          <p role={error ? "alert" : "status"} className="text-sm">{error || "Preparing secure checkout…"}</p>
+          <p role={error ? "alert" : "status"} className="text-sm">{error || "Menyiapkan pembayaran aman…"}</p>
           {error && canRetry && <button className="btn mt-5 w-full" disabled={busy} onClick={() => void initializePayment()}>
-            {busy ? "Preparing…" : "Try again"}
+            {busy ? "Menyiapkan…" : "Coba lagi"}
           </button>}
           {error && !canRetry && <div className="mt-5 flex flex-wrap gap-3">
-            <Link className="btn" href="/account/reservations">Back to reservations</Link>
-            <Link className="border border-forest/20 px-5 py-3 text-sm hover:border-gold" href="/rooms">Choose another room</Link>
+            <Link className="btn" href="/account/reservations">Kembali ke reservasi</Link>
+            <Link className="border border-forest/20 px-5 py-3 text-sm hover:border-gold" href="/rooms">Pilih kamar lain</Link>
           </div>}
         </>
       )}

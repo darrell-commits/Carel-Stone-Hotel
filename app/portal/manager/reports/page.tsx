@@ -2,6 +2,7 @@ import type { RowDataPacket } from "mysql2";
 import AppHeader from "@/components/PortalNav";
 import { requireRole } from "@/lib/auth";
 import { pool } from "@/lib/db";
+import { reservationStatusLabel } from "@/lib/labels";
 
 export const dynamic = "force-dynamic";
 type Total = RowDataPacket & { total: number | string };
@@ -55,32 +56,32 @@ export default async function ManagerReportsPage({ searchParams }: { searchParam
     <>
       <AppHeader role="manager" />
       <main className="mx-auto max-w-7xl px-6 py-14">
-        <p className="text-xs font-semibold uppercase tracking-[.25em] text-gold">Operations & finance</p>
-        <h1 className="h2 my-4">Hotel reports.</h1>
-        <p className="mb-8 max-w-2xl leading-7 text-walnut/80">Review stays by arrival date and revenue by payment confirmation date. All results are read from MySQL.</p>
+        <p className="text-xs font-semibold uppercase tracking-[.25em] text-gold">Operasional & keuangan</p>
+        <h1 className="h2 my-4">Laporan hotel.</h1>
+        <p className="mb-8 max-w-2xl leading-7 text-walnut/80">Tinjau masa inap berdasarkan tanggal kedatangan dan pendapatan berdasarkan tanggal konfirmasi pembayaran. Seluruh data dibaca dari MySQL.</p>
         <form className="mb-8 grid gap-4 border border-forest/10 bg-white p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <label className="text-sm">From<input type="date" name="from" defaultValue={from} required className="mt-2 block w-full border-b border-forest/20 bg-transparent py-2" /></label>
-          <label className="text-sm">To<input type="date" name="to" defaultValue={to} required className="mt-2 block w-full border-b border-forest/20 bg-transparent py-2" /></label>
-          <button className="btn">Run report</button>
+          <label className="text-sm">Dari tanggal<input type="date" name="from" defaultValue={from} required className="mt-2 block w-full border-b border-forest/20 bg-transparent py-2" /></label>
+          <label className="text-sm">Sampai tanggal<input type="date" name="to" defaultValue={to} required className="mt-2 block w-full border-b border-forest/20 bg-transparent py-2" /></label>
+          <button className="btn">Tampilkan laporan</button>
         </form>
-        {!validRange && <p role="alert" className="mb-6 text-sm text-red-800">The start date must be on or before the end date.</p>}
+        {!validRange && <p role="alert" className="mb-6 text-sm text-red-800">Tanggal awal harus sama dengan atau sebelum tanggal akhir.</p>}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[["Arrivals in period", value(stayRows)], ["Guests in period", value(guestRows)], ["Paid revenue", money(value(paymentRows))], ["Rooms ready now", value(roomRows)]].map(([label, total]) => (
+          {[["Kedatangan dalam periode", value(stayRows)], ["Tamu dalam periode", value(guestRows)], ["Pendapatan lunas", money(value(paymentRows))], ["Kamar siap saat ini", value(roomRows)]].map(([label, total]) => (
             <article key={label} className="border border-forest/10 bg-white p-6 shadow-sm"><p className="text-sm text-taupe">{label}</p><p className="mt-3 font-serif text-3xl text-forest">{total}</p></article>
           ))}
         </div>
         <section className="mt-10 max-w-2xl">
-          <h2 className="mb-4 font-serif text-3xl">Arrivals by reservation status</h2>
+          <h2 className="mb-4 font-serif text-3xl">Kedatangan berdasarkan status reservasi</h2>
           <div className="overflow-x-auto border border-forest/10 bg-white">
             <table className="w-full text-left text-sm">
-              <thead className="border-b bg-beige"><tr><th className="p-4">Status</th><th className="p-4">Reservations</th></tr></thead>
+              <thead className="border-b bg-beige"><tr><th className="p-4">Status</th><th className="p-4">Reservasi</th></tr></thead>
               <tbody>
-                {statusRows.map((row) => <tr key={row.status} className="border-b border-forest/10"><td className="p-4 capitalize">{row.status.replaceAll("_", " ")}</td><td className="p-4">{Number(row.total)}</td></tr>)}
-                {!statusRows.length && <tr><td className="p-4" colSpan={2}>No arrivals in this period.</td></tr>}
+                {statusRows.map((row) => <tr key={row.status} className="border-b border-forest/10"><td className="p-4">{reservationStatusLabel(row.status)}</td><td className="p-4">{Number(row.total)}</td></tr>)}
+                {!statusRows.length && <tr><td className="p-4" colSpan={2}>Tidak ada kedatangan pada periode ini.</td></tr>}
               </tbody>
             </table>
           </div>
-          <p className="mt-4 text-xs text-taupe">Date range: {from} through {to}. A reservation is counted on its check-in date.</p>
+          <p className="mt-4 text-xs text-taupe">Periode: {from} sampai {to}. Reservasi dihitung pada tanggal check-in.</p>
         </section>
       </main>
     </>

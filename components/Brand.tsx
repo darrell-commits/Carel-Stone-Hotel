@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export default function Brand({ light = false }: { light?: boolean }) {
   return (
-    <Link href="/" className="inline-flex items-center gap-3" aria-label="Carel Stone home">
+    <Link href="/" className="inline-flex items-center gap-3" aria-label="Beranda Carel Stone">
       <Image
         src="/brand/carel-stone-monogram.png"
         alt=""
