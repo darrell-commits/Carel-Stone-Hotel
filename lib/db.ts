@@ -9,6 +9,7 @@ function createPool(): Pool {
   for (const key of required) {
     if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`);
   }
+
   return mysql.createPool({
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT || 3306),
@@ -21,6 +22,9 @@ function createPool(): Pool {
     charset: "utf8mb4",
     decimalNumbers: true,
     dateStrings: true,
+    connectTimeout: 10000,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 0,
   });
 }
 
